@@ -1,0 +1,355 @@
+<mujoco model="go2_description">
+  <!-- 编译配置：角度单位为弧度，网格文件路径与URDF保持一致 -->
+  <compiler angle="radian" meshdir="../dae/"/>
+
+  <!-- 模型统计信息：优化碰撞检测效率 -->
+  <statistic meansize="0.05" extent="1.0" center="0 0 0.1"/>
+
+  <!-- 全局默认参数：统一关节物理属性 -->
+  <default>
+    <joint damping="0.001" armature="0.005" frictionloss="0.05"/>
+  </default>
+
+  <!-- 资源库：定义网格和材质 -->
+  <asset>
+    <!-- 可视化网格（对应URDF中的<visual>标签） -->
+    <mesh name="base_mesh" file="base.dae"/>
+    <mesh name="hip_mesh" file="hip.dae"/>
+    <mesh name="thigh_mesh" file="thigh.dae"/>
+    <mesh name="thigh_mirror_mesh" file="thigh_mirror.dae"/>
+    <mesh name="calf_mesh" file="calf.dae"/>
+    <mesh name="calf_mirror_mesh" file="calf_mirror.dae"/>
+    <mesh name="foot_mesh" file="foot.dae"/>
+
+    <!-- 材质定义：区分可视化和碰撞 -->
+    <material name="visual_mat" rgba="1 1 1 1"/>
+    <material name="collision_mat" rgba="0.3 0.6 0.9 0.8"/>
+  </asset>
+
+  <!-- 世界坐标系与机器人主体结构 -->
+  <worldbody>
+    <!-- 根部件：机身(base) -->
+    <body name="base" pos="0 0 0.2">
+      <!-- 惯性属性（取自URDF） -->
+      <inertial pos="0.021112 0 -0.005366" quat="1 0 0 0"
+                mass="6.921"
+                diaginertia="0.02448 0.098077 0.107"/>
+
+      <!-- 自由关节：允许机身6自由度运动 -->
+      <joint name="floating_base_joint" type="free" limited="false" actuatorfrclimited="false"/>
+
+      <!-- 机身几何：可视化+碰撞 -->
+      <geom name="base_visual" type="mesh" mesh="base_mesh" material="visual_mat"
+            contype="0" conaffinity="0" group="1" density="0"/>
+      <geom name="base_collision" type="box" size="0.1881 0.04675 0.057"
+            material="collision_mat" density="0"/>
+
+      <!-- 头部上部(Head_upper) -->
+      <body name="Head_upper" pos="0.285 0 0.01">
+        <inertial pos="0 0 0" quat="1 0 0 0" mass="0.001" diaginertia="9.6e-06 9.6e-06 9.6e-06"/>
+        <joint name="Head_upper_joint" type="fixed"/>
+        <geom name="Head_upper_collision" type="cylinder" fromto="0 0 -0.045 0 0 0.045" radius="0.046"
+              material="collision_mat" density="0"/>
+      </body>
+
+      <!-- 头部下部(Head_lower) -->
+      <body name="Head_lower" pos="0.293 0 -0.06">
+        <inertial pos="0 0 0" quat="1 0 0 0" mass="0.001" diaginertia="9.6e-06 9.6e-06 9.6e-06"/>
+        <joint name="Head_lower_joint" type="fixed"/>
+        <geom name="Head_lower_collision" type="sphere" size="0.047" material="collision_mat" density="0"/>
+
+
+      </body>
+
+      <!-- IMU部件 -->
+      <body name="imu" pos="-0.02557 0 0.04232">
+        <inertial pos="0 0 0" quat="1 0 0 0" mass="0" diaginertia="0 0 0"/>
+        <joint name="imu_joint" type="fixed"/>
+      </body>
+
+      <!-- Radar部件 -->
+      <body name="radar" pos="0.28945 0 -0.046825">
+        <inertial pos="0 0 0" quat="0.2756 0 0 0.9613" mass="0" diaginertia="0 0 0"/>
+        <joint name="radar_joint" type="fixed"/>
+      </body>
+
+      <!-- ========================================= 前左腿（FL）========================================= -->
+      <body name="FL_hip" pos="0.1934 0.0465 0">
+        <inertial pos="-0.0054 0.00194 -0.000105" quat="1 0 0 0"
+                  mass="0.678"
+                  diaginertia="0.00048 0.000884 0.000596"/>
+        <joint name="FL_hip_joint" type="revolute" axis="1 0 0"
+               range="-1.0472 1.0472" actuatorfrcrange="-23.7 23.7"/>
+        <geom name="FL_hip_visual" type="mesh" mesh="hip_mesh" material="visual_mat"
+              contype="0" conaffinity="0" group="1" density="0"/>
+        <geom name="FL_hip_collision" type="cylinder" fromto="0 0.06 0 0 0.10 0" radius="0.046"
+              material="collision_mat" density="0"/>
+
+        <!-- 前左大腿 -->
+        <body name="FL_thigh" pos="0 0.0955 0">
+          <inertial pos="-0.00374 -0.0223 -0.0327" quat="1 0 0 0"
+                    mass="1.152"
+                    diaginertia="0.00584 0.0058 0.00103"/>
+          <joint name="FL_thigh_joint" type="revolute" axis="0 1 0"
+                 range="-1.5708 3.4907" actuatorfrcrange="-23.7 23.7"/>
+          <geom name="FL_thigh_visual" type="mesh" mesh="thigh_mesh" material="visual_mat"
+                contype="0" conaffinity="0" group="1" density="0"/>
+          <geom name="FL_thigh_collision" type="box" size="0.055 0.01225 0.017" pos="0 0 -0.1065"
+                material="collision_mat" density="0"/>
+
+          <!-- 前左小腿 -->
+          <body name="FL_calf" pos="0 0 -0.213">
+            <inertial pos="0.00548 -0.000975 -0.115" quat="1 0 0 0"
+                      mass="0.154"
+                      diaginertia="0.00108 0.0011 3.29E-05"/>
+            <joint name="FL_calf_joint" type="revolute" axis="0 1 0"
+                   range="-2.7227 -0.83776" actuatorfrcrange="-35.55 35.55"/>
+            <geom name="FL_calf_visual" type="mesh" mesh="calf_mesh" material="visual_mat"
+                  contype="0" conaffinity="0" group="1" density="0"/>
+            <geom name="FL_calf_collision" type="cylinder" fromto="0.008 0 -0.12 0.008 0 0" radius="0.012"
+                  euler="0 -0.21 0" material="collision_mat" density="0"/>
+
+            <!-- 前左小腿下部 -->
+            <body name="FL_calflower" pos="0.020 0 -0.148">
+              <joint name="FL_calflower_joint" type="fixed"/>
+              <geom name="FL_calflower_collision" type="cylinder" fromto="0 0 -0.0325 0 0 0.0325" radius="0.011"
+                    material="collision_mat" density="0"/>
+            </body>
+
+            <!-- 前左小腿下部1 -->
+            <body name="FL_calflower1" pos="0.01 0 -0.188">
+              <joint name="FL_calflower1_joint" type="fixed" euler="0 0.48 0"/>
+              <geom name="FL_calflower1_collision" type="cylinder" fromto="0 0 -0.015 0 0 0.015" radius="0.0155"
+                    material="collision_mat" density="0"/>
+            </body>
+
+            <!-- 前左足 -->
+            <body name="FL_foot" pos="0 0 -0.213">
+              <inertial pos="0 0 0" quat="1 0 0 0" mass="0.04" diaginertia="9.6e-06 9.6e-06 9.6e-06"/>
+              <joint name="FL_foot_joint" type="fixed"/>
+              <geom name="FL_foot_visual" type="mesh" mesh="foot_mesh" material="visual_mat"
+                    contype="0" conaffinity="0" group="1" density="0"/>
+              <geom name="FL_foot_collision" type="sphere" size="0.022" pos="-0.002 0 0"
+                    material="collision_mat" density="0"/>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <!-- ========================================= 前右腿（FR）========================================= -->
+      <body name="FR_hip" pos="0.1934 -0.0465 0">
+        <inertial pos="-0.0054 -0.00194 -0.000105" quat="1 0 0 0"
+                  mass="0.678"
+                  diaginertia="0.00048 0.000884 0.000596"/>
+        <joint name="FR_hip_joint" type="revolute" axis="1 0 0"
+               range="-1.0472 1.0472" actuatorfrcrange="-23.7 23.7"/>
+        <geom name="FR_hip_visual" type="mesh" mesh="hip_mesh" material="visual_mat"
+              contype="0" conaffinity="0" group="1" density="0" euler="3.1415 0 0"/>
+        <geom name="FR_hip_collision" type="cylinder" fromto="0 -0.06 0 0 -0.10 0" radius="0.046"
+              material="collision_mat" density="0"/>
+
+        <!-- 前右大腿 -->
+        <body name="FR_thigh" pos="0 -0.0955 0">
+          <inertial pos="-0.00374 0.0223 -0.0327" quat="1 0 0 0"
+                    mass="1.152"
+                    diaginertia="0.00584 0.0058 0.00103"/>
+          <joint name="FR_thigh_joint" type="revolute" axis="0 1 0"
+                 range="-1.5708 3.4907" actuatorfrcrange="-23.7 23.7"/>
+          <geom name="FR_thigh_visual" type="mesh" mesh="thigh_mirror_mesh" material="visual_mat"
+                contype="0" conaffinity="0" group="1" density="0"/>
+          <geom name="FR_thigh_collision" type="box" size="0.055 0.01225 0.017" pos="0 0 -0.1065"
+                material="collision_mat" density="0"/>
+
+          <!-- 前右小腿 -->
+          <body name="FR_calf" pos="0 0 -0.213">
+            <inertial pos="0.00548 0.000975 -0.115" quat="1 0 0 0"
+                      mass="0.154"
+                      diaginertia="0.00108 0.0011 3.29E-05"/>
+            <joint name="FR_calf_joint" type="revolute" axis="0 1 0"
+                   range="-2.7227 -0.83776" actuatorfrcrange="-35.55 35.55"/>
+            <geom name="FR_calf_visual" type="mesh" mesh="calf_mirror_mesh" material="visual_mat"
+                  contype="0" conaffinity="0" group="1" density="0"/>
+            <geom name="FR_calf_collision" type="cylinder" fromto="0.01 0 -0.12 0.01 0 0" radius="0.013"
+                  euler="0 -0.2 0" material="collision_mat" density="0"/>
+
+            <!-- 前右小腿下部 -->
+            <body name="FR_calflower" pos="0.020 0 -0.148">
+              <joint name="FR_calflower_joint" type="fixed"/>
+              <geom name="FR_calflower_collision" type="cylinder" fromto="0 0 -0.0325 0 0 0.0325" radius="0.011"
+                    material="collision_mat" density="0"/>
+            </body>
+
+            <!-- 前右小腿下部1 -->
+            <body name="FR_calflower1" pos="0.01 0 -0.188">
+              <joint name="FR_calflower1_joint" type="fixed" euler="0 0.48 0"/>
+              <geom name="FR_calflower1_collision" type="cylinder" fromto="0 0 -0.015 0 0 0.015" radius="0.0155"
+                    material="collision_mat" density="0"/>
+            </body>
+
+            <!-- 前右足 -->
+            <body name="FR_foot" pos="0 0 -0.213">
+              <inertial pos="0 0 0" quat="1 0 0 0" mass="0.04" diaginertia="9.6e-06 9.6e-06 9.6e-06"/>
+              <joint name="FR_foot_joint" type="fixed"/>
+              <geom name="FR_foot_visual" type="mesh" mesh="foot_mesh" material="visual_mat"
+                    contype="0" conaffinity="0" group="1" density="0"/>
+              <geom name="FR_foot_collision" type="sphere" size="0.022" pos="-0.002 0 0"
+                    material="collision_mat" density="0"/>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <!-- ========================================= 后左腿（RL）========================================= -->
+      <body name="RL_hip" pos="-0.1934 0.0465 0">
+        <inertial pos="0.0054 0.00194 -0.000105" quat="1 0 0 0"
+                  mass="0.678"
+                  diaginertia="0.00048 0.000884 0.000596"/>
+        <joint name="RL_hip_joint" type="revolute" axis="1 0 0"
+               range="-1.0472 1.0472" actuatorfrcrange="-23.7 23.7"/>
+        <geom name="RL_hip_visual" type="mesh" mesh="hip_mesh" material="visual_mat"
+              contype="0" conaffinity="0" group="1" density="0" euler="0 3.1415 0"/>
+        <geom name="RL_hip_collision" type="cylinder" fromto="0 0.06 0 0 0.10 0" radius="0.046"
+              material="collision_mat" density="0"/>
+
+        <!-- 后左大腿 -->
+        <body name="RL_thigh" pos="0 0.0955 0">
+          <inertial pos="-0.00374 -0.0223 -0.0327" quat="1 0 0 0"
+                    mass="1.152"
+                    diaginertia="0.00584 0.0058 0.00103"/>
+          <joint name="RL_thigh_joint" type="revolute" axis="0 1 0"
+                 range="-0.5236 4.5379" actuatorfrcrange="-23.7 23.7"/>
+          <geom name="RL_thigh_visual" type="mesh" mesh="thigh_mesh" material="visual_mat"
+                contype="0" conaffinity="0" group="1" density="0"/>
+          <geom name="RL_thigh_collision" type="box" size="0.055 0.01225 0.017" pos="0 0 -0.1065"
+                material="collision_mat" density="0"/>
+
+          <!-- 后左小腿 -->
+          <body name="RL_calf" pos="0 0 -0.213">
+            <inertial pos="0.00548 -0.000975 -0.115" quat="1 0 0 0"
+                      mass="0.154"
+                      diaginertia="0.00108 0.0011 3.29E-05"/>
+            <joint name="RL_calf_joint" type="revolute" axis="0 1 0"
+                   range="-2.7227 -0.83776" actuatorfrcrange="-35.55 35.55"/>
+            <geom name="RL_calf_visual" type="mesh" mesh="calf_mesh" material="visual_mat"
+                  contype="0" conaffinity="0" group="1" density="0"/>
+            <geom name="RL_calf_collision" type="cylinder" fromto="0.01 0 -0.12 0.01 0 0" radius="0.013"
+                  euler="0 -0.2 0" material="collision_mat" density="0"/>
+
+            <!-- 后左小腿下部 -->
+            <body name="RL_calflower" pos="0.020 0 -0.148">
+              <joint name="RL_calflower_joint" type="fixed"/>
+              <geom name="RL_calflower_collision" type="cylinder" fromto="0 0 -0.0325 0 0 0.0325" radius="0.011"
+                    material="collision_mat" density="0"/>
+            </body>
+
+            <!-- 后左小腿下部1 -->
+            <body name="RL_calflower1" pos="0.01 0 -0.188">
+              <joint name="RL_calflower1_joint" type="fixed" euler="0 0.48 0"/>
+              <geom name="RL_calflower1_collision" type="cylinder" fromto="0 0 -0.015 0 0 0.015" radius="0.0155"
+                    material="collision_mat" density="0"/>
+            </body>
+
+            <!-- 后左足 -->
+            <body name="RL_foot" pos="0 0 -0.213">
+              <inertial pos="0 0 0" quat="1 0 0 0" mass="0.04" diaginertia="9.6e-06 9.6e-06 9.6e-06"/>
+              <joint name="RL_foot_joint" type="fixed"/>
+              <geom name="RL_foot_visual" type="mesh" mesh="foot_mesh" material="visual_mat"
+                    contype="0" conaffinity="0" group="1" density="0"/>
+              <geom name="RL_foot_collision" type="sphere" size="0.022" pos="-0.002 0 0"
+                    material="collision_mat" density="0"/>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <!-- ========================================= 后右腿（RR）========================================= -->
+      <body name="RR_hip" pos="-0.1934 -0.0465 0">
+        <inertial pos="0.0054 -0.00194 -0.000105" quat="1 0 0 0"
+                  mass="0.678"
+                  diaginertia="0.00048 0.000884 0.000596"/>
+        <joint name="RR_hip_joint" type="revolute" axis="1 0 0"
+               range="-1.0472 1.0472" actuatorfrcrange="-23.7 23.7"/>
+        <geom name="RR_hip_visual" type="mesh" mesh="hip_mesh" material="visual_mat"
+              contype="0" conaffinity="0" group="1" density="0" euler="3.1415 3.1415 0"/>
+        <geom name="RR_hip_collision" type="cylinder" fromto="0 -0.06 0 0 -0.10 0" radius="0.046"
+              material="collision_mat" density="0"/>
+
+        <!-- 后右大腿 -->
+        <body name="RR_thigh" pos="0 -0.0955 0">
+          <inertial pos="-0.00374 0.0223 -0.0327" quat="1 0 0 0"
+                    mass="1.152"
+                    diaginertia="0.00584 0.0058 0.00103"/>
+          <joint name="RR_thigh_joint" type="revolute" axis="0 1 0"
+                 range="-0.5236 4.5379" actuatorfrcrange="-23.7 23.7"/>
+          <geom name="RR_thigh_visual" type="mesh" mesh="thigh_mirror_mesh" material="visual_mat"
+                contype="0" conaffinity="0" group="1" density="0"/>
+          <geom name="RR_thigh_collision" type="box" size="0.055 0.01225 0.017" pos="0 0 -0.1065"
+                material="collision_mat" density="0"/>
+
+          <!-- 后右小腿 -->
+          <body name="RR_calf" pos="0 0 -0.213">
+            <inertial pos="0.00548 0.000975 -0.115" quat="1 0 0 0"
+                      mass="0.154"
+                      diaginertia="0.00108 0.0011 3.29E-05"/>
+            <joint name="RR_calf_joint" type="revolute" axis="0 1 0"
+                   range="-2.7227 -0.83776" actuatorfrcrange="-35.55 35.55"/>
+            <geom name="RR_calf_visual" type="mesh" mesh="calf_mirror_mesh" material="visual_mat"
+                  contype="0" conaffinity="0" group="1" density="0"/>
+            <geom name="RR_calf_collision" type="cylinder" fromto="0.01 0 -0.12 0.01 0 0" radius="0.013"
+                  euler="0 -0.2 0" material="collision_mat" density="0"/>
+
+            <!-- 后右小腿下部 -->
+            <body name="RR_calflower" pos="0.020 0 -0.148">
+              <joint name="RR_calflower_joint" type="fixed"/>
+              <geom name="RR_calflower_collision" type="cylinder" fromto="0 0 -0.0325 0 0 0.0325" radius="0.011"
+                    material="collision_mat" density="0"/>
+            </body>
+
+            <!-- 后右小腿下部1 -->
+            <body name="RR_calflower1" pos="0.01 0 -0.188">
+              <joint name="RR_calflower1_joint" type="fixed" euler="0 0.48 0"/>
+              <geom name="RR_calflower1_collision" type="cylinder" fromto="0 0 -0.015 0 0 0.015" radius="0.0155"
+                    material="collision_mat" density="0"/>
+            </body>
+
+            <!-- 后右足 -->
+            <body name="RR_foot" pos="0 0 -0.213">
+              <inertial pos="0 0 0" quat="1 0 0 0" mass="0.04" diaginertia="9.6e-06 9.6e-06 9.6e-06"/>
+              <joint name="RR_foot_joint" type="fixed"/>
+              <geom name="RR_foot_visual" type="mesh" mesh="foot_mesh" material="visual_mat"
+                    contype="0" conaffinity="0" group="1" density="0"/>
+              <geom name="RR_foot_collision" type="sphere" size="0.022" pos="-0.002 0 0"
+                    material="collision_mat" density="0"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+
+    <!-- 地面：添加平面作为支撑 -->
+    <geom name="floor" type="plane" size="5 5 0.1" rgba="0.5 0.5 0.5 1"/>
+  </worldbody>
+
+  <!-- 执行器：为每个旋转关节绑定电机 -->
+  <actuator>
+    <!-- 前左腿电机 -->
+    <motor name="FL_hip_motor" joint="FL_hip_joint"/>
+    <motor name="FL_thigh_motor" joint="FL_thigh_joint"/>
+    <motor name="FL_calf_motor" joint="FL_calf_joint"/>
+
+    <!-- 前右腿电机 -->
+    <motor name="FR_hip_motor" joint="FR_hip_joint"/>
+    <motor name="FR_thigh_motor" joint="FR_thigh_joint"/>
+    <motor name="FR_calf_motor" joint="FR_calf_joint"/>
+
+    <!-- 后左腿电机 -->
+    <motor name="RL_hip_motor" joint="RL_hip_joint"/>
+    <motor name="RL_thigh_motor" joint="RL_thigh_joint"/>
+    <motor name="RL_calf_motor" joint="RL_calf_joint"/>
+
+    <!-- 后右腿电机 -->
+    <motor name="RR_hip_motor" joint="RR_hip_joint"/>
+    <motor name="RR_thigh_motor" joint="RR_thigh_joint"/>
+    <motor name="RR_calf_motor" joint="RR_calf_joint"/>
+  </actuator>
+</mujoco>

@@ -1,0 +1,3 @@
+Mon Sep  1 19:46:10 2025
+WARNING: File size over 2GB is not supported. File: '/home/yg/unitree_rl_gym/resources/robots/go2/urdf'
+

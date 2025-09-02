@@ -89,6 +89,7 @@ class G1Robot(LeggedRobot):
                                     sin_phase,
                                     cos_phase
                                     ),dim=-1)
+
         # add perceptive inputs if not blind
         # add noise if needed
         if self.add_noise:
